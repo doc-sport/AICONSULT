@@ -14,6 +14,7 @@ import {
 import { projeter, type Projection } from "./modele";
 import { decimal, entier, synthese } from "./synthese";
 import { JE_COMPRENDS, STIMULATION, STRATEGIE } from "./textes";
+import { initJournal, type ContexteJournal } from "./vue-journal";
 
 const CLE = "calcompt.bilan.v1";
 
@@ -31,6 +32,9 @@ const vueComprendre = $("#vue-comprendre");
 const blocApres = $("#bloc-apres");
 
 let deficitChoisi: number | null = null;
+
+/** Ce que le journal reprend du bilan : poids pour les dépenses, ration cible pour le bilan du jour. */
+let contexteJournal: ContexteJournal = { poidsKg: null, cibleKcal: null };
 
 // ---------- Formulaire ----------
 
@@ -356,20 +360,26 @@ function rafraichir(): void {
   if (p && b) afficherResultats(p, b, pct === null ? null : (p.poidsKg * pct) / 100);
   else resultats.innerHTML = `<p class="note">Renseignez toutes les rubriques ci-dessus pour afficher votre bilan.</p>`;
   afficherComprendre(p, b);
+  contexteJournal = {
+    poidsKg: p?.poidsKg ?? nombre(s.champs.poidsKg, 30, 300),
+    cibleKcal: b ? b.besoinActuel - (deficitChoisi ?? deficitConseille(b)) : null,
+  };
+  journal?.rafraichir();
 }
 
 // ---------- Onglets ----------
 
-function montrer(nom: "bilan" | "comprendre"): void {
-  for (const n of ["bilan", "comprendre"]) {
+const VUES = ["bilan", "journal", "comprendre"] as const;
+
+function montrer(nom: (typeof VUES)[number]): void {
+  for (const n of VUES) {
     $(`#vue-${n}`).hidden = n !== nom;
     $(`#tab-${n}`).setAttribute("aria-selected", String(n === nom));
   }
   window.scrollTo({ top: 0 });
 }
 
-$("#tab-bilan").addEventListener("click", () => montrer("bilan"));
-$("#tab-comprendre").addEventListener("click", () => montrer("comprendre"));
+for (const n of VUES) $(`#tab-${n}`).addEventListener("click", () => montrer(n));
 
 // ---------- Événements ----------
 
@@ -402,12 +412,15 @@ resultats.addEventListener("click", (e) => {
 });
 
 $("#effacer").addEventListener("click", () => {
-  if (!confirm("Effacer toutes les données saisies sur cet appareil ?")) return;
-  localStorage.removeItem(CLE);
+  if (!confirm("Effacer toutes les données saisies sur cet appareil, y compris le journal ?")) return;
+  for (const cle of Object.keys(localStorage)) if (cle.startsWith("calcompt.")) localStorage.removeItem(cle);
+  journal?.vider();
   form.reset();
   deficitChoisi = null;
   rafraichir();
 });
+
+let journal: ReturnType<typeof initJournal> | null = null;
 
 try {
   const brut = localStorage.getItem(CLE);
@@ -415,4 +428,5 @@ try {
 } catch {
   localStorage.removeItem(CLE);
 }
+journal = initJournal($("#vue-journal"), () => contexteJournal);
 rafraichir();

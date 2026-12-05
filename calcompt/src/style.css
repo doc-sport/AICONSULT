@@ -113,6 +113,34 @@ tbody th { font-weight: 600; }
 .bulle { position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none; white-space: nowrap; background: var(--texte); color: var(--fond); border-radius: 6px; padding: 0.25rem 0.55rem; font-size: 0.8rem; text-align: center; }
 .bulle b { display: block; font-size: 0.95rem; }
 
+.jour-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 1rem 0; }
+.jour-nav > div { text-align: center; }
+.jour-nav b { display: block; }
+.jour-nav > button { font: inherit; font-size: 1.5rem; line-height: 1; width: 2.75rem; height: 2.75rem; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); color: var(--texte); cursor: pointer; }
+.jour-nav > button:disabled { opacity: 0.35; cursor: default; }
+.tuile.large { grid-column: 1 / -1; }
+.nutriments { margin-top: 0.6rem; }
+.nutriments dt small { display: block; }
+.entrees, .resultats { list-style: none; margin: 0; padding: 0; background: var(--carte); border: 1px solid var(--trait); border-radius: 12px; }
+.entrees li { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.4rem 0.55rem 1rem; }
+.entrees li + li, .resultats li + li { border-top: 1px solid var(--trait); }
+.entrees .nom { flex: 1; min-width: 0; }
+.entrees .nom small, .resultats small { display: block; }
+.entrees b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.retirer { font: inherit; font-size: 1.3rem; line-height: 1; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: none; color: var(--doux); cursor: pointer; }
+.retirer:hover { background: var(--fond); color: var(--texte); }
+.ajout { margin-top: 0.4rem; }
+.ajout input[type="search"] { -webkit-appearance: none; appearance: none; }
+.resultats { margin-top: 0.5rem; max-height: 22rem; overflow-y: auto; }
+.resultats button { font: inherit; color: inherit; text-align: left; width: 100%; padding: 0.6rem 1rem; border: 0; background: none; cursor: pointer; }
+.resultats button:hover, .resultats button:focus-visible { background: var(--accent-fond); outline: none; }
+.choix-qte { margin-top: 0.6rem; padding: 0.9rem 1rem; background: var(--carte); border: 1px solid var(--accent); border-radius: 12px; }
+.choix-qte .qte { display: flex; align-items: center; gap: 0.9rem; margin: 0.6rem 0; }
+.choix-qte .saisie { width: 9rem; }
+.choix-qte output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.choix-qte .actions { display: flex; align-items: center; gap: 1.2rem; }
+.ajout .note { margin: 0.6rem 0 0; }
+
 @media print {
   .onglets, .pied button, .bouton, #form { display: none; }
 }

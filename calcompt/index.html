@@ -11,6 +11,7 @@
       <h1>Mon bilan calorique</h1>
       <nav class="onglets" role="tablist">
         <button role="tab" id="tab-bilan" aria-controls="vue-bilan" aria-selected="true">Mon bilan</button>
+        <button role="tab" id="tab-journal" aria-controls="vue-journal" aria-selected="false">Journal</button>
         <button role="tab" id="tab-comprendre" aria-controls="vue-comprendre" aria-selected="false">Comprendre</button>
       </nav>
     </header>
@@ -56,6 +57,8 @@
 
         <div id="resultats" aria-live="polite"></div>
       </section>
+
+      <section id="vue-journal" role="tabpanel" aria-labelledby="tab-journal" hidden></section>
 
       <section id="vue-comprendre" role="tabpanel" aria-labelledby="tab-comprendre" hidden></section>
     </main>

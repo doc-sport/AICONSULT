@@ -54,7 +54,11 @@ def aliments(wb):
     lignes = []
     for r in wb["CIQUALCAL"].iter_rows(min_row=2, max_col=17, values_only=True):
         if isinstance(r[0], str) and r[0].strip():
-            lignes.append([r[0].strip()] + [num(v) for v in r[10:17]])
+            kcal, eau, prot, gluc, lip, sucres, fibres = [num(v) for v in r[10:17]]
+            if kcal == 0:
+                # Énergie absente de CIQUAL : recalcul depuis les macronutriments (CIQUALCAL colonne I).
+                kcal = round(prot * 4 + gluc * 4 + lip * 9 + fibres * 2, 1)
+            lignes.append([r[0].strip(), kcal, eau, prot, gluc, lip, sucres, fibres])
     return {"colonnes": ["nom", "kcal", "eau", "proteines", "glucides", "lipides", "sucres", "fibres"], "lignes": lignes}
 
 

@@ -7,11 +7,11 @@ Cette application est indépendante d'AIConsult, qui occupe le reste du dépôt 
 ## Ce qui est fait
 
 - **Mon bilan** : sexe, âge, taille, poids, poids souhaité, activité professionnelle et activités physiques hebdomadaires (avant et, si elle change, avec le programme). Calcul de l'IMC, des besoins caloriques quotidiens (Mifflin-St Jeor × coefficient d'activité), des marges de réduction (10 %, 15 %, 25 %). Avec la masse grasse mesurée par impédancemétrie, courbe du poids attendu selon le déficit choisi, arrêtée au poids souhaité.
+- **Journal** : pour chaque jour, aliments consommés (recherche dans la table CIQUAL, quantité en grammes) et activités physiques (compendium, durée en minutes, dépense = MET × 3,5 × poids / 200 par minute). Bilan du jour (apports moins activités) comparé à la ration cible, détail protéines, glucides, lipides, sucres, fibres, eau. Les derniers ajouts sont proposés en raccourci.
 - **Comprendre** : synthèse personnalisée rédigée à partir du bilan, textes pédagogiques et stratégie.
 
 ## À venir
 
-- Journal alimentaire (table CIQUAL) et activités (compendium, MET).
 - Suivi du poids avec courbe réelle comparée à la projection.
 
 ## Lancer
@@ -33,7 +33,8 @@ npm run dev
 | `src/main.ts`, `src/style.css`, `index.html` | Interface |
 | `src/modele.ts` | Modèle dynamique de Chow et Hall (2008) et projection du poids |
 | `src/data/projection.json` | Table mini/maxi du classeur (`POIDS!R1:AA17`), utilisée seulement par les tests pour vérifier la cohérence du modèle |
-| `src/data/aliments.json`, `src/data/activites.json` | Données de référence pour les prochaines étapes, pas encore utilisées |
+| `src/journal.ts`, `src/vue-journal.ts` | Journal : calculs (feuilles `HOMECAL`, `HOMEACTIVITY`, `BILAN ENTREES SORTIES`) et interface |
+| `src/data/aliments.json`, `src/data/activites.json` | Table CIQUAL (2 807 aliments) et compendium des activités (821), chargés à la demande |
 | `tools/extract.py` | Régénère `src/data/` depuis le classeur : `python3 tools/extract.py CALCOMPT.xlsm` |
 
 Le classeur lui-même n'est pas versionné : il contient un historique personnel de pesées.
@@ -50,3 +51,5 @@ Chow CC, Hall KD. The Dynamics of Human Body Weight Change. PLoS Comput Biol 200
 - Déficit total maximal : calculé à 25 % du besoin actuel (la cellule `BILAN!F19` contenait 500 en dur).
 - Avertissements ajoutés : IMC souhaité inférieur à 18,5, écart ou déficit choisi supérieur à 25 %, âge de 70 ans et plus.
 - Projection : la table mini/maxi du classeur est remplacée par le modèle de Chow et Hall. Trois erreurs de saisie de la table sont corrigées à l'extraction (37,5, 25,5 et 34,2).
+- Aliments sans énergie dans CIQUAL : calories recalculées à l'extraction depuis les macronutriments (formule de `CIQUALCAL`, colonne I).
+- La liste personnelle d'aliments et de portions (`HOMECAL`) n'est pas reprise : l'application mémorise les derniers ajouts de chaque patient et leur quantité.
