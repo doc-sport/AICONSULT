@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Mon bilan calorique</title>
+  </head>
+  <body>
+    <header class="entete">
+      <h1>Mon bilan calorique</h1>
+      <nav class="onglets" role="tablist">
+        <button role="tab" id="tab-bilan" aria-controls="vue-bilan" aria-selected="true">Bilan</button>
+        <button role="tab" id="tab-journal" aria-controls="vue-journal" aria-selected="false">Journal</button>
+        <button role="tab" id="tab-poids" aria-controls="vue-poids" aria-selected="false">Poids</button>
+        <button role="tab" id="tab-comprendre" aria-controls="vue-comprendre" aria-selected="false">Comprendre</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="vue-bilan" role="tabpanel" aria-labelledby="tab-bilan">
+        <form id="form" novalidate>
+          <fieldset>
+            <legend>Moi</legend>
+            <div class="champ">
+              <span class="etiquette" id="l-sexe">Sexe</span>
+              <div class="segments" role="radiogroup" aria-labelledby="l-sexe">
+                <label><input type="radio" name="sexe" value="F" /><span>Femme</span></label>
+                <label><input type="radio" name="sexe" value="M" /><span>Homme</span></label>
+              </div>
+            </div>
+            <div class="grille">
+              <label class="champ"><span class="etiquette">Âge</span>
+                <span class="saisie"><input name="age" type="number" inputmode="numeric" min="18" max="100" step="1" /><i>ans</i></span></label>
+              <label class="champ"><span class="etiquette">Taille</span>
+                <span class="saisie"><input name="tailleCm" type="number" inputmode="numeric" min="120" max="230" step="1" /><i>cm</i></span></label>
+              <label class="champ"><span class="etiquette">Poids actuel</span>
+                <span class="saisie"><input name="poidsKg" type="number" inputmode="decimal" min="30" max="300" step="0.1" /><i>kg</i></span></label>
+              <label class="champ"><span class="etiquette">Poids souhaité</span>
+                <span class="saisie"><input name="poidsCibleKg" type="number" inputmode="decimal" min="30" max="300" step="0.1" /><i>kg</i></span></label>
+            </div>
+            <label class="champ"><span class="etiquette">Masse grasse mesurée par ma balance à impédancemétrie <small>sert à calculer ma courbe de perte de poids</small></span>
+              <span class="saisie"><input name="masseGrassePct" type="number" inputmode="decimal" min="5" max="70" step="0.1" /><i>%</i></span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Mon activité aujourd'hui</legend>
+            <div data-activite="avant"></div>
+            <label class="case"><input type="checkbox" name="changement" />
+              <span>Mon activité va changer avec le programme</span></label>
+          </fieldset>
+
+          <fieldset id="bloc-apres" hidden>
+            <legend>Mon activité avec le programme</legend>
+            <div data-activite="apres"></div>
+          </fieldset>
+        </form>
+
+        <div id="resultats" aria-live="polite"></div>
+      </section>
+
+      <section id="vue-journal" role="tabpanel" aria-labelledby="tab-journal" hidden></section>
+
+      <section id="vue-poids" role="tabpanel" aria-labelledby="tab-poids" hidden></section>
+
+      <section id="vue-comprendre" role="tabpanel" aria-labelledby="tab-comprendre" hidden></section>
+    </main>
+
+    <footer class="pied">
+      <p>Outil d'information destiné à l'adulte ; il ne remplace pas l'avis de votre médecin. Vos données restent sur cet appareil.</p>
+      <button type="button" id="effacer" class="lien">Effacer mes données</button>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
