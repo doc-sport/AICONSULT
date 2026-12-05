@@ -23,7 +23,7 @@ const MAX_RECENTS = 12;
 export interface ContexteJournal {
   /** Poids actuel du bilan, nécessaire au calcul des dépenses. */
   poidsKg: number | null;
-  /** Ration cible quotidienne (besoin actuel moins déficit choisi), si le bilan est complet. */
+  /** Ration cible quotidienne d'apports (besoin actuel moins déficit choisi), si le bilan est complet. */
   cibleKcal: number | null;
 }
 
@@ -115,16 +115,20 @@ export function initJournal(racine: HTMLElement, contexte: () => ContexteJournal
     const t = totaux(j);
     const { cibleKcal } = contexte();
     const rep = repartition(t);
-    let cible = `<small>apports moins activités</small>`;
+    // Seuls les apports sont comparés à la ration cible : le besoin calorique du bilan
+    // inclut déjà l'activité habituelle, que le journal compterait une seconde fois.
+    let cible = "";
     if (cibleKcal !== null) {
-      const reste = cibleKcal - t.net;
-      cible = `<small>ration cible ${entier(cibleKcal)} kcal : ${reste >= 0 ? `il reste ${entier(reste)}` : `dépassée de ${entier(-reste)}`}</small>`;
+      const reste = cibleKcal - t.kcal;
+      cible = `<small>ration cible ${entier(cibleKcal)} kcal : ${reste >= 0 ? `il reste ${entier(reste)} kcal` : `dépassée de ${entier(-reste)} kcal`}</small>`;
+    } else {
+      cible = `<small>complétez « Mon bilan » pour connaître votre ration cible</small>`;
     }
     $("#j-resume").innerHTML = `
       <div class="tuiles">
-        <div class="tuile"><span>Apports</span><b>${entier(t.kcal)}</b><small>kcal</small></div>
-        <div class="tuile"><span>Activités</span><b>${entier(t.kcalActivite)}</b><small>kcal dépensées</small></div>
-        <div class="tuile large"><span>Bilan du jour</span><b>${entier(t.net)} kcal</b>${cible}</div>
+        <div class="tuile large"><span>Mes apports du jour</span><b>${entier(t.kcal)} kcal</b>${cible}</div>
+        <div class="tuile large"><span>Mes activités, pour information</span><b>${entier(t.kcalActivite)} kcal</b>
+          <small>dépense déjà prise en compte dans ma ration cible si elle fait partie de mes activités habituelles</small></div>
       </div>
       <dl class="lignes nutriments">
         <div><dt>Protéines</dt><dd>${decimal(t.proteines)} g${rep ? ` <small>${rep[0]} %</small>` : ""}</dd></div>

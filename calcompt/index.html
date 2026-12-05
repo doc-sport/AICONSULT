@@ -10,8 +10,9 @@
     <header class="entete">
       <h1>Mon bilan calorique</h1>
       <nav class="onglets" role="tablist">
-        <button role="tab" id="tab-bilan" aria-controls="vue-bilan" aria-selected="true">Mon bilan</button>
+        <button role="tab" id="tab-bilan" aria-controls="vue-bilan" aria-selected="true">Bilan</button>
         <button role="tab" id="tab-journal" aria-controls="vue-journal" aria-selected="false">Journal</button>
+        <button role="tab" id="tab-poids" aria-controls="vue-poids" aria-selected="false">Poids</button>
         <button role="tab" id="tab-comprendre" aria-controls="vue-comprendre" aria-selected="false">Comprendre</button>
       </nav>
     </header>
@@ -59,6 +60,8 @@
       </section>
 
       <section id="vue-journal" role="tabpanel" aria-labelledby="tab-journal" hidden></section>
+
+      <section id="vue-poids" role="tabpanel" aria-labelledby="tab-poids" hidden></section>
 
       <section id="vue-comprendre" role="tabpanel" aria-labelledby="tab-comprendre" hidden></section>
     </main>

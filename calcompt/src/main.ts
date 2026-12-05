@@ -15,6 +15,7 @@ import { projeter, type Projection } from "./modele";
 import { decimal, entier, synthese } from "./synthese";
 import { JE_COMPRENDS, STIMULATION, STRATEGIE } from "./textes";
 import { initJournal, type ContexteJournal } from "./vue-journal";
+import { initPoids, type ContextePoids } from "./vue-poids";
 
 const CLE = "calcompt.bilan.v1";
 
@@ -35,6 +36,7 @@ let deficitChoisi: number | null = null;
 
 /** Ce que le journal reprend du bilan : poids pour les dépenses, ration cible pour le bilan du jour. */
 let contexteJournal: ContexteJournal = { poidsKg: null, cibleKcal: null };
+let contextePoids: ContextePoids = { poidsDepartKg: null, poidsCibleKg: null, attendu: null };
 
 // ---------- Formulaire ----------
 
@@ -365,11 +367,22 @@ function rafraichir(): void {
     cibleKcal: b ? b.besoinActuel - (deficitChoisi ?? deficitConseille(b)) : null,
   };
   journal?.rafraichir();
+  const masseGrasseKg = p && pct !== null ? (p.poidsKg * pct) / 100 : null;
+  contextePoids = {
+    poidsDepartKg: contexteJournal.poidsKg,
+    poidsCibleKg: p?.poidsCibleKg ?? null,
+    // Le jour 0 de la courbe attendue est celui de la première pesée.
+    attendu:
+      p && b && masseGrasseKg !== null
+        ? projeter(p.poidsKg, p.poidsCibleKg, masseGrasseKg, deficitChoisi ?? deficitConseille(b), HORIZON_MAX).poids
+        : null,
+  };
+  suivi?.rafraichir();
 }
 
 // ---------- Onglets ----------
 
-const VUES = ["bilan", "journal", "comprendre"] as const;
+const VUES = ["bilan", "journal", "poids", "comprendre"] as const;
 
 function montrer(nom: (typeof VUES)[number]): void {
   for (const n of VUES) {
@@ -412,15 +425,17 @@ resultats.addEventListener("click", (e) => {
 });
 
 $("#effacer").addEventListener("click", () => {
-  if (!confirm("Effacer toutes les données saisies sur cet appareil, y compris le journal ?")) return;
+  if (!confirm("Effacer toutes les données saisies sur cet appareil, y compris le journal et les pesées ?")) return;
   for (const cle of Object.keys(localStorage)) if (cle.startsWith("calcompt.")) localStorage.removeItem(cle);
   journal?.vider();
+  suivi?.vider();
   form.reset();
   deficitChoisi = null;
   rafraichir();
 });
 
 let journal: ReturnType<typeof initJournal> | null = null;
+let suivi: ReturnType<typeof initPoids> | null = null;
 
 try {
   const brut = localStorage.getItem(CLE);
@@ -429,4 +444,5 @@ try {
   localStorage.removeItem(CLE);
 }
 journal = initJournal($("#vue-journal"), () => contexteJournal);
+suivi = initPoids($("#vue-poids"), () => contextePoids);
 rafraichir();
