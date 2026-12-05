@@ -25,6 +25,14 @@ npm run dev
 
 `npm test` lance les tests des calculs, `npm run build` produit le site statique dans `dist/`.
 
+## Mise en ligne
+
+Le workflow `.github/workflows/calcompt-pages.yml` teste, construit et publie l'application sur GitHub Pages à chaque modification de `calcompt/` sur la branche `main`.
+
+Prérequis, une seule fois : dans les réglages du dépôt, Pages, choisir la source « GitHub Actions ». L'adresse est alors <https://doc-sport.github.io/AICONSULT/>.
+
+L'adresse est publique, mais les données saisies restent dans le navigateur de chaque patient.
+
 ## Organisation
 
 | Fichier | Rôle |
