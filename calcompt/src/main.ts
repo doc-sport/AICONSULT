@@ -4,7 +4,6 @@ import {
   classeImc,
   deficitConseille,
   DEFICITS,
-  projection,
   type Activite,
   type Bilan,
   type ClasseImc,
@@ -12,6 +11,7 @@ import {
   type Profil,
   type Sexe,
 } from "./calcul";
+import { projeter, type Projection } from "./modele";
 import { decimal, entier, synthese } from "./synthese";
 import { JE_COMPRENDS, STIMULATION, STRATEGIE } from "./textes";
 
@@ -119,8 +119,6 @@ const LIBELLE_IMC: Record<ClasseImc, string> = {
   obesite: "obésité",
 };
 
-const signe = (v: number): string => (v < 0 ? `+${decimal(-v)}` : `−${decimal(v)}`);
-
 function avertissements(p: Profil, b: Bilan, deficit: number): string[] {
   const a: string[] = [];
   if (b.imcCible < 18.5) {
@@ -138,21 +136,166 @@ function avertissements(p: Profil, b: Bilan, deficit: number): string[] {
   return a;
 }
 
-function afficherResultats(p: Profil, b: Bilan): void {
-  const deficit = deficitChoisi ?? deficitConseille(b);
-  const lignes = projection(deficit)
-    .map(
-      (l) => `<tr><th scope="row">${l.echeance}</th>
-        <td>${signe(l.perteMini)} à ${signe(l.perteMaxi)} kg</td>
-        <td>${decimal(p.poidsKg - l.perteMaxi)} à ${decimal(p.poidsKg - l.perteMini)} kg${
-          b.perteRecherchee > 0 && l.perteMini >= b.perteRecherchee ? ` <span class="atteint">objectif atteint</span>` : ""
-        }</td></tr>`,
-    )
+// ---------- Projection ----------
+
+const HORIZON_MAX = 1095;
+
+/** Durée affichée : la plus courte de 1, 2 ou 3 ans qui laisse voir l'arrivée au poids souhaité. */
+function horizonAffiche(pr: Projection): number {
+  const jo = pr.jourObjectif;
+  if (jo === null) return HORIZON_MAX;
+  return [365, 730].find((h) => h >= jo * 1.25) ?? HORIZON_MAX;
+}
+const ECHEANCES: [string, number][] = [
+  ["3 mois", 91],
+  ["6 mois", 183],
+  ["1 an", 365],
+  ["1 an ½", 548],
+  ["2 ans", 730],
+  ["2 ans ½", 913],
+  ["3 ans", 1095],
+];
+
+function duree(jours: number): string {
+  const mois = Math.max(1, Math.round(jours / 30.44));
+  if (mois < 24) return `${mois} mois`;
+  return `${decimal(mois / 12)} ans`;
+}
+
+function phraseProjection(p: Profil, pr: Projection, deficit: number): string {
+  if (p.poidsKg <= p.poidsCibleKg) return "";
+  if (pr.jourObjectif !== null) {
+    return `Avec un déficit de ${deficit} kcal par jour, j'atteindrais ${decimal(p.poidsCibleKg)} kg en ${duree(pr.jourObjectif)} environ.`;
+  }
+  if (pr.poidsStabilise > p.poidsCibleKg) {
+    return `Avec un déficit de ${deficit} kcal par jour, mon poids se stabiliserait vers ${decimal(pr.poidsStabilise)} kg, au-dessus de mon objectif de ${decimal(p.poidsCibleKg)} kg.`;
+  }
+  return `Avec un déficit de ${deficit} kcal par jour, il me faudrait plus de 10 ans pour atteindre ${decimal(p.poidsCibleKg)} kg.`;
+}
+
+// Géométrie du graphique (unités du viewBox).
+const G = { l: 34, r: 12, t: 14, b: 26, w: 480, h: 260 };
+
+function echelleY(pr: Projection, p: Profil, horizon: number): { min: number; max: number; pas: number } {
+  const bas = Math.min(pr.poids[horizon]!, p.poidsCibleKg);
+  const etendue = Math.max(p.poidsKg - bas, 1);
+  const pas = [0.5, 1, 2, 5, 10, 20].find((s) => etendue / s <= 5) ?? 20;
+  return { min: Math.floor((bas - etendue * 0.08) / pas) * pas, max: Math.ceil((p.poidsKg + etendue * 0.04) / pas) * pas, pas };
+}
+
+function graphique(p: Profil, pr: Projection, horizon: number): string {
+  const e = echelleY(pr, p, horizon);
+  const x = (j: number) => G.l + (j / horizon) * (G.w - G.l - G.r);
+  const y = (kg: number) => G.t + ((e.max - kg) / (e.max - e.min)) * (G.h - G.t - G.b);
+  let grille = "";
+  for (let v = e.min; v <= e.max + 1e-9; v += e.pas) {
+    grille += `<line class="g-grille" x1="${G.l}" x2="${G.w - G.r}" y1="${y(v)}" y2="${y(v)}"/><text class="g-axe" x="${G.l - 6}" y="${y(v) + 4}" text-anchor="end">${decimal(v)}</text>`;
+  }
+  const pasMois = horizon <= 365 ? 3 : horizon <= 730 ? 6 : 12;
+  const nb = Math.round(horizon / 30.44 / pasMois);
+  let reperes = "";
+  for (let i = 0; i <= nb; i++) {
+    const mois = i * pasMois;
+    const nom = i === 0 ? "Aujourd'hui" : mois % 12 === 0 ? `${mois / 12} an${mois > 12 ? "s" : ""}` : `${mois} mois`;
+    reperes += `<text class="g-axe" x="${x((i / nb) * horizon)}" y="${G.h - 6}" text-anchor="${i === 0 ? "start" : i === nb ? "end" : "middle"}">${nom}</text>`;
+  }
+  let trace = "";
+  for (let j = 0; j <= horizon; j += 1) trace += `${j ? "L" : "M"}${x(j).toFixed(1)} ${y(pr.poids[j]!).toFixed(1)}`;
+  const cible =
+    p.poidsCibleKg < p.poidsKg
+      ? `<line class="g-cible" x1="${G.l}" x2="${G.w - G.r}" y1="${y(p.poidsCibleKg)}" y2="${y(p.poidsCibleKg)}"/>
+         <text class="g-etiquette" x="${G.w - G.r}" y="${y(p.poidsCibleKg) - 6}" text-anchor="end">Poids souhaité : ${decimal(p.poidsCibleKg)} kg</text>`
+      : "";
+  const jo = pr.jourObjectif;
+  const arrivee = jo !== null && jo <= horizon ? `<circle class="g-point" cx="${x(jo)}" cy="${y(p.poidsCibleKg)}" r="5"/>` : "";
+  return `<figure class="graphique">
+    <svg viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="Courbe de mon poids attendu dans le temps, en kilos. Le détail figure dans le tableau ci-dessous.">
+      ${grille}${reperes}${cible}
+      <path class="g-courbe" d="${trace}"/>${arrivee}
+      <g class="g-survol" hidden><line class="g-fil" y1="${G.t}" y2="${G.h - G.b}"/><circle class="g-point" r="5"/></g>
+    </svg>
+    <div class="bulle" hidden></div>
+  </figure>`;
+}
+
+/** Fil vertical et bulle au survol ou au toucher du graphique. */
+function brancherSurvol(p: Profil, pr: Projection, horizon: number): void {
+  const fig = resultats.querySelector<HTMLElement>(".graphique");
+  if (!fig) return;
+  const svg = fig.querySelector("svg")!;
+  const groupe = fig.querySelector<SVGGElement>(".g-survol")!;
+  const fil = groupe.querySelector("line")!;
+  const point = groupe.querySelector("circle")!;
+  const bulle = fig.querySelector<HTMLElement>(".bulle")!;
+  const e = echelleY(pr, p, horizon);
+  const montrer = (ev: PointerEvent) => {
+    const r = svg.getBoundingClientRect();
+    const vx = ((ev.clientX - r.left) / r.width) * G.w;
+    const j = Math.round(Math.min(1, Math.max(0, (vx - G.l) / (G.w - G.l - G.r))) * horizon);
+    const kg = pr.poids[j]!;
+    const cx = G.l + (j / horizon) * (G.w - G.l - G.r);
+    const cy = G.t + ((e.max - kg) / (e.max - e.min)) * (G.h - G.t - G.b);
+    fil.setAttribute("x1", String(cx));
+    fil.setAttribute("x2", String(cx));
+    point.setAttribute("cx", String(cx));
+    point.setAttribute("cy", String(cy));
+    groupe.removeAttribute("hidden");
+    bulle.hidden = false;
+    bulle.innerHTML = `<b>${decimal(kg)} kg</b>${j === 0 ? "aujourd'hui" : `dans ${duree(j)}`}`;
+    const gauche = (cx / G.w) * r.width;
+    bulle.style.left = `${Math.min(Math.max(gauche, 60), r.width - 60)}px`;
+    bulle.style.top = `${(cy / G.h) * r.height}px`;
+  };
+  const cacher = () => {
+    groupe.setAttribute("hidden", "");
+    bulle.hidden = true;
+  };
+  svg.addEventListener("pointermove", montrer);
+  svg.addEventListener("pointerdown", montrer);
+  svg.addEventListener("pointerleave", cacher);
+}
+
+function blocProjection(
+  p: Profil,
+  masseGrasseKg: number | null,
+  deficit: number,
+): { html: string; pr: Projection | null; horizon: number } {
+  if (masseGrasseKg === null) {
+    return { html: `<p class="note">Renseignez votre masse grasse, en haut du formulaire, pour afficher votre courbe de perte de poids.</p>`, pr: null, horizon: 0 };
+  }
+  const pr = projeter(p.poidsKg, p.poidsCibleKg, masseGrasseKg, deficit, HORIZON_MAX);
+  const horizon = horizonAffiche(pr);
+  const jo = pr.jourObjectif !== null && pr.jourObjectif <= HORIZON_MAX ? pr.jourObjectif : null;
+  const ligne = (nom: string, j: number, atteint: boolean) => {
+    const brut = pr.brut[j]!;
+    return `<tr><th scope="row">${nom}</th>
+      <td>${decimal(pr.poids[j]!)} kg${atteint ? ` <span class="atteint">objectif atteint</span>` : ""}</td>
+      <td>${decimal(brut.perteKg)} kg</td>
+      <td>${decimal(brut.perteGrasseKg)} kg</td></tr>`;
+  };
+  // Le tableau s'arrête à la ligne où le poids souhaité est atteint.
+  let lignes = ECHEANCES.filter(([, j]) => jo === null || j < jo)
+    .map(([nom, j]) => ligne(nom, j, false))
     .join("");
+  if (jo !== null) lignes += ligne(duree(jo), jo, true);
+  const phrase = phraseProjection(p, pr, deficit);
+  const html = `${phrase ? `<p class="phrase">${phrase}</p>` : ""}
+    ${graphique(p, pr, horizon)}
+    <div class="defile"><table>
+      <thead><tr><th scope="col">Échéance</th><th scope="col">Poids attendu</th><th scope="col">Perte</th><th scope="col">Graisse</th></tr></thead>
+      <tbody>${lignes}</tbody>
+    </table></div>
+    <p class="note">Estimation issue d'un modèle scientifique (Chow et Hall, 2008) pour un déficit tenu chaque jour. La perte réelle varie d'une personne à l'autre ; une fois l'objectif atteint, je passe à la ration de maintien.</p>`;
+  return { html, pr, horizon };
+}
+
+function afficherResultats(p: Profil, b: Bilan, masseGrasseKg: number | null): void {
+  const deficit = deficitChoisi ?? deficitConseille(b);
   const options = DEFICITS.map((d) => `<option value="${d}"${d === deficit ? " selected" : ""}>${d} kcal par jour</option>`).join("");
   const alertes = avertissements(p, b, deficit)
     .map((t) => `<p class="alerte">${t}</p>`)
     .join("");
+  const proj = blocProjection(p, masseGrasseKg, deficit);
 
   resultats.innerHTML = `
     <h2>Mes résultats</h2>
@@ -177,15 +320,12 @@ function afficherResultats(p: Profil, b: Bilan): void {
       <div><dt>Déficit total maximal, alimentation et activité (25 %)</dt><dd>${entier(b.deficitMax25)} kcal</dd></div>
     </dl>
 
-    <h3>Perte de poids attendue dans le temps</h3>
+    <h3>Mon poids attendu dans le temps</h3>
     <label class="champ"><span class="etiquette">Déficit calorique quotidien que je choisis</span>
       <select id="deficit">${options}</select></label>
-    <div class="defile"><table>
-      <thead><tr><th scope="col">Échéance</th><th scope="col">Variation</th><th scope="col">Poids attendu</th></tr></thead>
-      <tbody>${lignes}</tbody>
-    </table></div>
-    <p class="note">Fourchette indicative : la perte réelle varie d'une personne à l'autre et ralentit avec le temps.</p>
+    ${proj.html}
     <p><button type="button" class="bouton" id="vers-comprendre">Lire ma synthèse</button></p>`;
+  if (proj.pr) brancherSurvol(p, proj.pr, proj.horizon);
 }
 
 function liste(items: string[]): string {
@@ -212,7 +352,8 @@ function rafraichir(): void {
   localStorage.setItem(CLE, JSON.stringify(s));
   const p = lireProfil(s);
   const b = p ? calculerBilan(p) : null;
-  if (p && b) afficherResultats(p, b);
+  const pct = nombre(s.champs.masseGrassePct, 5, 70);
+  if (p && b) afficherResultats(p, b, pct === null ? null : (p.poidsKg * pct) / 100);
   else resultats.innerHTML = `<p class="note">Renseignez toutes les rubriques ci-dessus pour afficher votre bilan.</p>`;
   afficherComprendre(p, b);
 }

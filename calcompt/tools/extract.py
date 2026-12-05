@@ -33,11 +33,18 @@ def projection(wb):
     def bloc(ligne_entete):
         return [[num(ws.cell(row=ligne_entete + 1 + i, column=c).value) for c in range(18, 28)] for i in range(7)]
 
+    mini, maxi = bloc(1), bloc(10)
+    # Erreurs de saisie du classeur, corrigées par cohérence avec les colonnes voisines
+    # (validé avec l'auteur) : lignes = échéances, colonnes = déficits.
+    assert (mini[5][7], mini[2][8], maxi[2][8]) == (32.5, 22.6, 30.3)
+    mini[5][7] = 37.5  # mini, 800 kcal, 2 ans ½
+    mini[2][8] = 25.5  # mini, 900 kcal, 1 an
+    maxi[2][8] = 34.2  # maxi, 900 kcal, 1 an
     return {
         "deficits": [int(ws.cell(row=1, column=c).value) for c in range(18, 28)],
         "echeances": ["J1", "6 mois", "1 an", "1 an ½", "2 ans", "2 ans ½", "3 ans"],
-        "mini": bloc(1),
-        "maxi": bloc(10),
+        "mini": mini,
+        "maxi": maxi,
     }
 
 

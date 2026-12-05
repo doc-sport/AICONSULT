@@ -1,8 +1,6 @@
 // Calculs du bilan, repris de la feuille BILAN du classeur CALCOMPT.
 // Les références de cellules Excel sont indiquées pour faciliter la vérification.
 
-import table from "./data/projection.json";
-
 export type Sexe = "M" | "F";
 export type NiveauPro = "tresFaible" | "faible" | "modere" | "important";
 
@@ -89,30 +87,14 @@ export function calculerBilan(p: Profil): Bilan {
   };
 }
 
-export const DEFICITS: readonly number[] = table.deficits;
+/** Déficits quotidiens proposés au choix, kcal/jour. */
+export const DEFICITS: readonly number[] = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
 
 /** Déficit proposé par défaut : 15 % du besoin actuel, arrondi à la centaine disponible. */
 export function deficitConseille(b: Bilan): number {
   const min = DEFICITS[0]!;
   const max = DEFICITS[DEFICITS.length - 1]!;
   return Math.min(max, Math.max(min, Math.round(b.reduction15 / 100) * 100));
-}
-
-export interface LigneProjection {
-  echeance: string;
-  perteMini: number;
-  perteMaxi: number;
-}
-
-/** Perte de poids attendue (kg) pour un déficit quotidien donné (POIDS!R1:AA17). */
-export function projection(deficit: number): LigneProjection[] {
-  const col = table.deficits.indexOf(deficit);
-  if (col < 0) throw new Error(`Déficit non tabulé : ${deficit}`);
-  return table.echeances.map((echeance, i) => ({
-    echeance,
-    perteMini: table.mini[i]![col]!,
-    perteMaxi: table.maxi[i]![col]!,
-  }));
 }
 
 export type ClasseImc = "maigreur" | "normal" | "surpoids" | "obesite";

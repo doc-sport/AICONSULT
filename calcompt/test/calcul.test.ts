@@ -6,7 +6,6 @@ import {
   deficitConseille,
   imc,
   metabolismeBase,
-  projection,
   type Activite,
   type Profil,
 } from "../src/calcul";
@@ -66,20 +65,6 @@ describe("formules du bilan", () => {
     const b = calculerBilan({ ...homme, sexe: "F", age: 40, tailleCm: 165, poidsKg: 70, poidsCibleKg: 62, avant: sedentaire, apres: sedentaire });
     expect(b.besoinActuel).toBeCloseTo(1.4 * 1372.75, 6);
     expect(b.besoinCible).toBeCloseTo(1.4 * 1292.83, 6);
-  });
-});
-
-describe("projection de perte de poids (POIDS!R1:AA17)", () => {
-  it("lit la colonne du déficit choisi", () => {
-    const p = projection(400);
-    expect(p).toHaveLength(7);
-    expect(p[0]).toEqual({ echeance: "J1", perteMini: -0.4, perteMaxi: 0.4 });
-    expect(p[1]).toEqual({ echeance: "6 mois", perteMini: 6.3, perteMaxi: 9.3 });
-    expect(p[6]).toEqual({ echeance: "3 ans", perteMini: 19.8, perteMaxi: 25 });
-  });
-
-  it("refuse un déficit non tabulé", () => {
-    expect(() => projection(450)).toThrow();
   });
 });
 

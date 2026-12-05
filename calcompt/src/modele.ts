@@ -7,8 +7,8 @@
 //   ρL dL/dt = p (I − E)           masse maigre L
 // avec la loi de Forbes (équation 13), qui donne p = 2 / (2 + F), F en kg.
 //
-// Ce module n'est pas encore branché sur l'interface : l'écran Bilan utilise
-// toujours la table du classeur (projection.json).
+// La table du classeur (data/projection.json) ne sert plus qu'à vérifier la
+// cohérence du modèle dans les tests.
 
 /** Densité énergétique de la masse grasse, MJ/kg. */
 export const RHO_F = 39.5;
@@ -77,4 +77,37 @@ export function simulerPerte(deficitKcal: number, masseGrasseKg: number, jours: 
     out.push({ jour, perteKg: -(dF + dL), perteGrasseKg: -dF, perteMaigreKg: -dL });
   }
   return out;
+}
+
+export interface Projection {
+  /** Poids attendu jour par jour (indice = jour), maintenu au poids souhaité une fois celui-ci atteint. */
+  poids: number[];
+  /** Simulation brute jour par jour, sans arrêt au poids souhaité. */
+  brut: PointSimulation[];
+  /** Jour où le poids souhaité est atteint, ou null s'il ne l'est jamais avec ce déficit. */
+  jourObjectif: number | null;
+  /** Poids auquel le modèle se stabilise si le déficit est maintenu indéfiniment. */
+  poidsStabilise: number;
+}
+
+/** Durée maximale explorée pour chercher la date d'atteinte de l'objectif. */
+const HORIZON_RECHERCHE = 3650;
+
+/** Courbe de poids attendue pour un déficit constant, arrêtée au poids souhaité. */
+export function projeter(
+  poidsKg: number,
+  poidsCibleKg: number,
+  masseGrasseKg: number,
+  deficitKcal: number,
+  horizonJours = 1095,
+): Projection {
+  const jours = Array.from({ length: HORIZON_RECHERCHE + 1 }, (_, j) => j);
+  const long = simulerPerte(deficitKcal, masseGrasseKg, jours);
+  const perteVoulue = poidsKg - poidsCibleKg;
+  const atteint = perteVoulue > 0 ? long.findIndex((p) => p.perteKg >= perteVoulue) : -1;
+  const jourObjectif = atteint >= 0 ? atteint : null;
+  const brut = long.slice(0, horizonJours + 1);
+  const poids = brut.map((p) => (jourObjectif !== null && p.jour >= jourObjectif ? poidsCibleKg : poidsKg - p.perteKg));
+  const poidsStabilise = poidsKg - simulerPerte(deficitKcal, masseGrasseKg, [36500])[0]!.perteKg;
+  return { poids, brut, jourObjectif, poidsStabilise };
 }
